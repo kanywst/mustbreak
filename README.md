@@ -91,6 +91,8 @@ pdp: { url: https://pdp.example, subject: { type: user, id: alice }, resource: {
     args: as --profile .github/mustbreak.yaml --fail-on must
 ```
 
+Results against Keycloak, rauthy, ferriskey, ZITADEL and dex, run in CI from pinned images: [docs/interop.md](docs/interop.md).
+
 ## Cases
 
 The section numbers were checked against these versions: RFC 6749, 7523, 7591, 7636, 8707, 8725, 9207, 9700, 9728; draft-ietf-oauth-v2-1-17; draft-ietf-oauth-client-id-metadata-document-03 (CIMD); draft-ietf-oauth-identity-assertion-authz-grant-06 (ID-JAG); MCP 2026-07-28 (authorization); OpenID Connect Core 1.0; AuthZEN Authorization API 1.0. MCP sections have no numbers, so they are cited by heading.
