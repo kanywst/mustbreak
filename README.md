@@ -61,6 +61,7 @@ confidential_client: { id: mb-confidential, secret: "...", redirect_uri: https:/
 authorize:
   params: { connector_id: mock }   # extra query parameters, so a code comes back without a human
   follow_hosts: []                 # other hosts the login may redirect through
+  login: { run: "./login form {url}" }   # logs in when the AS shows a login page; prints where it redirected
 
 listen: 0.0.0.0:9443               # mustbreak's own listener (CIMD documents, ID-JAG JWKS, MB-04 upstream)
 public_url: https://mb.example     # how the target reaches it

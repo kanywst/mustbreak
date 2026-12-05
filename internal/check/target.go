@@ -2,8 +2,11 @@ package check
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -85,11 +88,72 @@ func (t *Target) AuthzParams(c *profile.Client) url.Values {
 	return v
 }
 
-// Authorize sends an authorization request through a fresh browser.
+// Authorize sends an authorization request through a fresh browser. When
+// the AS answers with a page, or sends the browser somewhere other than the
+// client (a login app), and the profile has a login command, the command
+// logs in and its answer replaces where the walk ended.
 func (t *Target) Authorize(ctx context.Context, endpoint string, params url.Values) (oauth.AuthzResult, error) {
-	return t.Browser().Authorize(ctx, oauth.AuthzRequest{
+	res, err := t.Browser().Authorize(ctx, oauth.AuthzRequest{
 		Endpoint: endpoint, Params: params, FollowHosts: t.P.Authorize.FollowHosts,
 	})
+	l := t.P.Authorize.Login
+	if err != nil || l == nil || l.Run == "" || len(res.Walk.Hops) == 0 {
+		return res, err
+	}
+	page := res.RedirectedTo == "" && res.Walk.Status >= 200 && res.Walk.Status < 300
+	elsewhere := res.RedirectedTo != "" && !res.ReachedRedirect(params.Get("redirect_uri"))
+	if !page && !elsewhere {
+		return res, nil
+	}
+	return t.login(ctx, l, res)
+}
+
+// login runs the profile's login command for an authorization request that
+// ended on a page, and reads where the AS sent it after the login.
+func (t *Target) login(ctx context.Context, l *profile.Login, res oauth.AuthzResult) (oauth.AuthzResult, error) {
+	timeout := l.Timeout
+	if timeout == 0 {
+		timeout = 30 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	start := res.Walk.Hops[0].URL
+	line := strings.ReplaceAll(l.Run, "{url}", shellQuote(start))
+	var stderr strings.Builder
+	out, err := hostile.Shell(ctx, line, &stderr)
+	if err != nil {
+		return res, fmt.Errorf("login command: %w: %s", err, lastLine(stderr.String()))
+	}
+	last := lastLine(out)
+	hop := oauth.Hop{URL: "login: " + l.Run}
+	switch {
+	case strings.HasPrefix(last, "http://") || strings.HasPrefix(last, "https://"):
+		hop.Status, hop.Location = http.StatusFound, last
+		res.Walk.Hops = append(res.Walk.Hops, hop)
+		res.Walk.Status, res.Walk.Stopped = http.StatusFound, last
+		res.RedirectedTo, res.Params = last, oauth.ResponseParams(last)
+	case strings.HasPrefix(last, "HTTP "):
+		code, cerr := strconv.Atoi(strings.TrimSpace(strings.TrimPrefix(last, "HTTP ")))
+		if cerr != nil {
+			return res, fmt.Errorf("login command printed %q", last)
+		}
+		hop.Status = code
+		res.Walk.Hops = append(res.Walk.Hops, hop)
+		res.Walk.Status, res.Walk.Body, res.Walk.Stopped = code, out, ""
+		res.RedirectedTo, res.Params = "", url.Values{}
+	default:
+		return res, fmt.Errorf("login command printed %q, not a URL or HTTP <status>", last)
+	}
+	return res, nil
+}
+
+func lastLine(s string) string {
+	lines := strings.Split(strings.TrimSpace(s), "\n")
+	return strings.TrimSpace(lines[len(lines)-1])
+}
+
+func shellQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
 // Auth is the token endpoint authentication for c.

@@ -61,6 +61,19 @@ type Authorize struct {
 	Params      map[string]string `yaml:"params"`
 	Scope       string            `yaml:"scope"`
 	FollowHosts []string          `yaml:"follow_hosts"`
+	// Login logs in when the AS answers with a page, or sends the browser
+	// somewhere other than the client, instead of redirecting to it.
+	Login *Login `yaml:"login"`
+}
+
+// Login is a command for an AS whose login a redirect walk cannot get
+// through (a form, a single-page app). {url} is the whole authorization
+// request. The command logs in as a test user and prints, as its last line,
+// the Location the AS finally redirected to, or "HTTP <status>" if it ended
+// on another response.
+type Login struct {
+	Run     string        `yaml:"run"`
+	Timeout time.Duration `yaml:"timeout"`
 }
 
 type TLS struct {

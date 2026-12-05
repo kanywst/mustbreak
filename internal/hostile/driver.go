@@ -56,19 +56,30 @@ func (c Command) Connect(ctx context.Context, s *Server) Outcome {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	line := strings.ReplaceAll(c.Line, "{url}", s.MCPURL())
+	out, err := Shell(ctx, line, nil)
+	if c.Log != nil {
+		fmt.Fprintf(c.Log, "$ %s\n%s", line, out)
+	}
+	if err != nil {
+		return Outcome{Detail: fmt.Sprintf("client command: %v", err), Output: out}
+	}
+	return Outcome{OK: true, Detail: "client command exited 0", Output: out}
+}
+
+// Shell runs line with sh -c in its own process group, so a timeout kills
+// everything it started. stdout goes to the returned string; stderr goes
+// there too unless errOut is set.
+func Shell(ctx context.Context, line string, errOut io.Writer) (string, error) {
 	cmd := exec.CommandContext(ctx, "sh", "-c", line)
 	ownGroup(cmd)
 	cmd.WaitDelay = 2 * time.Second
 	var out strings.Builder
 	cmd.Stdout, cmd.Stderr = &out, &out
+	if errOut != nil {
+		cmd.Stderr = errOut
+	}
 	err := cmd.Run()
-	if c.Log != nil {
-		fmt.Fprintf(c.Log, "$ %s\n%s", line, out.String())
-	}
-	if err != nil {
-		return Outcome{Detail: fmt.Sprintf("client command: %v", err), Output: out.String()}
-	}
-	return Outcome{OK: true, Detail: "client command exited 0", Output: out.String()}
+	return out.String(), err
 }
 
 // Manual prints the URL and waits for the client to finish talking to the
