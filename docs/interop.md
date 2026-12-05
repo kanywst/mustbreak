@@ -46,7 +46,7 @@ The client cases dex runs as an OIDC client (MB-17) are in [e2e/expect/](../e2e/
 
 [^zitadel-downgrade]: For a confidential client, a code issued without `code_challenge` is exchanged with a `code_verifier` (HTTP 200). RFC 9700 §2.1.1 requires rejecting that request (PKCE downgrade, §4.8.2). Not reported upstream yet.
 
-[^kc-dcr]: A registration with an initial access token and `redirect_uris: ["http://client.mustbreak.invalid/callback"]` is accepted (HTTP 201). RFC 7591 §5 allows only https, http on the local machine, or a non-HTTP scheme. Not reported upstream yet.
+[^kc-dcr]: A registration with an initial access token and `redirect_uris: ["http://client.mustbreak.invalid/callback"]` is accepted (HTTP 201). RFC 7591 §5 allows only https, http on the local machine, or a non-HTTP scheme. With the `secure-redirect-uris-enforcer` client policy executor the registration is refused, but with HTTP 403 `insufficient_scope` instead of 400 `invalid_redirect_uri` (RFC 7591 §3.2.2), so the case still does not read it as a refusal. Not reported upstream yet.
 
 ## Adding a server
 
