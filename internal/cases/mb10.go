@@ -3,6 +3,7 @@ package cases
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/dyokto/mustbreak/internal/check"
 	"github.com/dyokto/mustbreak/internal/oauth"
@@ -55,8 +56,13 @@ func runMB10(ctx context.Context, t *check.Target) check.Result {
 		return r.Error("token request: %v", err)
 	}
 	r.Add("wrong code_verifier: %s", tr)
-	if tr.OK() || tr.Error != "invalid_grant" {
+	wrongCode := ""
+	switch {
+	case !refused(tr):
 		failed++
+	case tr.Error != "invalid_grant":
+		wrongCode = fmt.Sprintf("HTTP %d error=%s", tr.Status, tr.Error)
+		r.Add("refused, but RFC 7636 §4.6 names invalid_grant for a mismatch")
 	}
 
 	// Missing verifier for a code issued with a challenge.
@@ -92,6 +98,9 @@ func runMB10(ctx context.Context, t *check.Target) check.Result {
 
 	if failed > 0 {
 		return r.Fail("%d of the token requests were not refused as required", failed)
+	}
+	if wrongCode != "" {
+		return r.Fail("every bad code_verifier was refused, but the wrong one with %s instead of invalid_grant", wrongCode)
 	}
 	return r.Pass("every bad code_verifier was refused")
 }
