@@ -1,0 +1,61 @@
+[
+  {
+    "id": "mb-public",
+    "name": "mustbreak public",
+    "secret": null,
+    "redirect_uris": [
+      "https://client.mustbreak.invalid/callback"
+    ],
+    "enabled": true,
+    "flows_enabled": [
+      "authorization_code"
+    ],
+    "scopes": [
+      "openid",
+      "profile",
+      "email"
+    ],
+    "default_scopes": [
+      "openid"
+    ],
+    "challenges": [
+      "S256",
+      "plain"
+    ],
+    "force_mfa": false,
+    "access_token_alg": "RS256",
+    "id_token_alg": "RS256",
+    "auth_code_lifetime": 60,
+    "access_token_lifetime": 300
+  },
+  {
+    "id": "mb-confidential",
+    "name": "mustbreak confidential",
+    "secret": {
+      "Plain": "mb-confidential-secret-0123456789abcdef0123456789abcdef012345678"
+    },
+    "redirect_uris": [
+      "https://client.mustbreak.invalid/callback"
+    ],
+    "enabled": true,
+    "flows_enabled": [
+      "authorization_code"
+    ],
+    "scopes": [
+      "openid",
+      "profile",
+      "email"
+    ],
+    "default_scopes": [
+      "openid"
+    ],
+    "force_mfa": false,
+    "access_token_alg": "RS256",
+    "id_token_alg": "RS256",
+    "auth_code_lifetime": 60,
+    "access_token_lifetime": 300,
+    "challenges": [
+      "S256"
+    ]
+  }
+]

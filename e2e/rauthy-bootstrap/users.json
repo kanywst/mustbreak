@@ -1,0 +1,14 @@
+[
+  {
+    "id": "mbUser000000000000000001",
+    "email": "mb-user@mustbreak.invalid",
+    "given_name": "mb",
+    "family_name": "user",
+    "language": "en",
+    "password": { "Plain": "mb-password-Secure-1" },
+    "roles": [],
+    "groups": [],
+    "enabled": true,
+    "email_verified": true
+  }
+]

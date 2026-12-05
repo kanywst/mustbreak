@@ -1,0 +1,18 @@
+# Profile for e2e/ferriskey.sh.
+issuer: http://11.250.0.2:3333/realms/master
+public_client:
+  id: mb-public
+  redirect_uri: https://client.mustbreak.invalid/callback
+confidential_client:
+  id: mb-confidential
+  secret: mb-confidential-secret
+  redirect_uri: https://client.mustbreak.invalid/callback
+authorize:
+  login:
+    run: ./login -user mb-user -password 'mb-password-Secure-1!' ferriskey {url}
+listen: 0.0.0.0:9443
+public_url: https://11.250.0.3:9443
+private_url: https://10.250.0.3:9443
+tls:
+  cert: tls.pem
+  key: tls.key

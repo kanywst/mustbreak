@@ -1,0 +1,15 @@
+# Profile for e2e/rauthy.sh.
+issuer: http://11.250.0.2:8080/auth/v1/
+public_client:
+  id: mb-public
+  redirect_uri: https://client.mustbreak.invalid/callback
+confidential_client:
+  id: mb-confidential
+  secret: mb-confidential-secret-0123456789abcdef0123456789abcdef012345678
+  redirect_uri: https://client.mustbreak.invalid/callback
+authorize:
+  login:
+    run: ./login -user mb-user@mustbreak.invalid -password mb-password-Secure-1 rauthy {url}
+listen: 0.0.0.0:9443
+public_url: http://11.250.0.3:9443
+private_url: http://10.250.0.3:9443

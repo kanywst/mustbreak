@@ -1,0 +1,51 @@
+# rauthy for e2e/rauthy.sh: plain http on 11.250.0.2:8080, the embedded
+# database, test secrets. Ephemeral clients (CIMD) and dynamic client
+# registration are on; everything else is rauthy's default, including the
+# special-use address check for client documents.
+[access]
+cookie_mode = 'danger-insecure'
+
+[bootstrap]
+admin_email = 'admin@mustbreak.invalid'
+password_plain = 'mb-admin-password-1'
+bootstrap_dir = 'bootstrap'
+
+[cluster]
+node_id = 1
+nodes = ["1 localhost:8100 localhost:8200"]
+secret_raft = "mustbreak-e2e-secret-raft-1337"
+secret_api = "mustbreak-e2e-secret-api-13377"
+
+[dynamic_clients]
+enable = true
+
+[email]
+rauthy_admin_email = 'admin@mustbreak.invalid'
+
+[encryption]
+keys = ['bVCyTsGaggVy5yqQ/UzluN29DZW41M3hTSkx6Y3NtZmRuQkR2TnJxUTYzcjQ=']
+key_active = 'bVCyTsGaggVy5yqQ'
+
+[ephemeral_clients]
+enable = true
+
+# mustbreak serves client documents over http.
+[http_client]
+danger_unencrypted = true
+
+[mfa]
+admin_force_mfa = false
+
+[pow]
+difficulty = 10
+
+[server]
+scheme = 'http'
+port_http = 8080
+pub_url = '11.250.0.2:8080'
+metrics_enable = false
+
+# Passkeys are not used; rauthy needs a domain here.
+[webauthn]
+rp_id = 'localhost'
+rp_origin = 'http://localhost:8080'
