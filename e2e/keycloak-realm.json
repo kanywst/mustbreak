@@ -2,6 +2,55 @@
   "realm": "mb",
   "enabled": true,
   "sslRequired": "none",
+  "clients": [
+    {
+      "clientId": "mb-public",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "redirectUris": ["https://client.mustbreak.invalid/callback"]
+    },
+    {
+      "clientId": "mb-confidential",
+      "publicClient": false,
+      "secret": "mb-confidential-secret",
+      "standardFlowEnabled": true,
+      "redirectUris": ["https://client.mustbreak.invalid/callback"],
+      "attributes": {
+        "oauth2.jwt.authorization.grant.enabled": "true",
+        "oauth2.jwt.authorization.grant.idp": "mb-idp"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "mb-user",
+      "enabled": true,
+      "email": "mb-user@mustbreak.invalid",
+      "emailVerified": true,
+      "firstName": "mb",
+      "lastName": "user",
+      "credentials": [{ "type": "password", "value": "mb-password", "temporary": false }],
+      "federatedIdentities": [{ "identityProvider": "mb-idp", "userId": "mb-alice", "userName": "mb-alice" }]
+    }
+  ],
+  "identityProviders": [
+    {
+      "alias": "mb-idp",
+      "providerId": "oidc",
+      "enabled": true,
+      "config": {
+        "issuer": "http://11.250.0.3:9443",
+        "clientId": "unused",
+        "clientSecret": "unused",
+        "authorizationUrl": "http://11.250.0.3:9443/authorize",
+        "tokenUrl": "http://11.250.0.3:9443/token",
+        "validateSignature": "true",
+        "useJwksUrl": "true",
+        "jwksUrl": "http://11.250.0.3:9443/jwks",
+        "jwtAuthorizationGrantEnabled": "true"
+      }
+    }
+  ],
   "clientProfiles": {
     "profiles": [
       {

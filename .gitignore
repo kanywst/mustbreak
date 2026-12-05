@@ -3,3 +3,4 @@
 coverage.out
 *.test
 /bin/
+.e2e/

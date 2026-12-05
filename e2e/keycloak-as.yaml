@@ -1,6 +1,18 @@
 # Profile for e2e/keycloak.sh. mustbreak runs in a container with an address
 # on each of the two networks; Keycloak fetches documents from both.
 issuer: http://11.250.0.2:8080/realms/mb
+public_client:
+  id: mb-public
+  redirect_uri: https://client.mustbreak.invalid/callback
+confidential_client:
+  id: mb-confidential
+  secret: mb-confidential-secret
+  redirect_uri: https://client.mustbreak.invalid/callback
+authorize:
+  login:
+    run: ./login -user mb-user -password mb-password form {url}
 listen: 0.0.0.0:9443
 public_url: http://11.250.0.3:9443
 private_url: http://10.250.0.3:9443
+idjag:
+  subject: mb-alice

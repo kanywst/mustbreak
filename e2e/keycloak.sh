@@ -1,66 +1,38 @@
 #!/usr/bin/env bash
-# Runs the CIMD cases (MB-05 to MB-08) against Keycloak's experimental CIMD
-# support and compares each status with the expected file.
+# Runs the authorization server cases against Keycloak and compares each
+# status with the expected file. The experimental CIMD and Identity Assertion
+# JWT features are on; e2e/login logs in through Keycloak's login form.
 #
 #   KEYCLOAK_IMAGE=quay.io/keycloak/keycloak:26.8.2 EXPECT=e2e/expect/keycloak-26.8.2.txt e2e/keycloak.sh
 #
-# Keycloak and mustbreak both run in containers, on two docker networks:
-# 11.250.0.0/24 stands in for the internet (no special-use address, RFC 6890,
-# so a compliant AS fetches from it) and 10.250.0.0/24 is the private network
-# MB-05 points at. Both of mustbreak's addresses are in the realm's trusted
-# domains, so a refusal of the private one comes from the address check and
-# not from the allow list. The realm turns on http client_id URLs; that is
-# separate from the address check.
+# Both of mustbreak's addresses are in the realm's trusted domains, so a
+# refusal of the private one comes from the address check and not from the
+# allow list. The realm turns on http client_id URLs; that is separate from
+# the address check.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# shellcheck source=e2e/lib.sh
+. e2e/lib.sh
 
-expect=${EXPECT:?set EXPECT to a file under e2e/expect}
 image=${KEYCLOAK_IMAGE:?set KEYCLOAK_IMAGE}
-runner=alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
-work=$(mktemp -d)
-
-# The binary runs in the runner image, so build it static for linux.
-CGO_ENABLED=0 GOOS=linux go build -o "$work/mustbreak" .
+mb_setup
 cp e2e/keycloak-as.yaml "$work/profile.yaml"
 
-cleanup() {
-  docker logs mustbreak-keycloak >"$work/keycloak.log" 2>&1 || true
-  docker rm -f mustbreak-keycloak mustbreak-run >/dev/null 2>&1 || true
-  docker network rm mustbreak-public mustbreak-private >/dev/null 2>&1 || true
-}
-trap cleanup EXIT
-docker network create --subnet 11.250.0.0/24 mustbreak-public >/dev/null
-docker network create --subnet 10.250.0.0/24 mustbreak-private >/dev/null
-
-docker create --name mustbreak-keycloak --network mustbreak-public --ip 11.250.0.2 \
+# --hostname fixes the issuer, so the initial access token made through
+# 127.0.0.1 below is for the same issuer mustbreak talks to.
+mb_target mustbreak-keycloak \
   -v "$PWD/e2e/keycloak-realm.json:/opt/keycloak/data/import/mb.json:ro" \
-  "$image" start-dev --features=cimd --import-realm >/dev/null
-docker network connect --ip 10.250.0.2 mustbreak-private mustbreak-keycloak
-docker start mustbreak-keycloak >/dev/null
+  -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
+  "$image" start-dev --hostname=http://11.250.0.2:8080 \
+  --features=cimd,identity-assertion-jwt --import-realm
+mb_wait http://11.250.0.2:8080/realms/mb/.well-known/openid-configuration "${KEYCLOAK_WAIT:-300}"
 
-ready=
-for _ in $(seq 1 300); do
-  if docker exec mustbreak-keycloak bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080' 2>/dev/null; then
-    ready=1
-    break
-  fi
-  sleep 1
-done
-if [ -z "$ready" ]; then
-  docker logs mustbreak-keycloak 2>&1 | tail -50
-  echo "Keycloak did not start" >&2
-  exit 1
-fi
+# MB-19 registers with an initial access token.
+kcadm() { docker exec mustbreak-keycloak /opt/keycloak/bin/kcadm.sh "$@"; }
+kcadm config credentials --server http://127.0.0.1:8080 --realm master \
+  --user admin --password admin >/dev/null
+iat=$(kcadm create clients-initial-access -r mb -s count=10 -s expiration=3600 -o | jq -r .token)
+printf 'registration:\n  initial_access_token: %s\n' "$iat" >>"$work/profile.yaml"
 
-docker create --name mustbreak-run --network mustbreak-public --ip 11.250.0.3 \
-  -v "$work:/w" -w /w "$runner" ./mustbreak as --profile profile.yaml \
-  --case MB-05,MB-06,MB-07,MB-08 --json >/dev/null
-docker network connect --ip 10.250.0.3 mustbreak-private mustbreak-run
-docker start -a mustbreak-run >"$work/as.json"
-
-jq -r '.results[] | "\(.id) \(.status)"' "$work/as.json" >"$work/got.txt"
-if ! diff -u "$expect" "$work/got.txt"; then
-  jq -r '.results[] | select(.status != "skip") | "\(.id) \(.status): \(.detail)\n  \(.evidence // [] | join("\n  "))"' "$work/as.json"
-  exit 1
-fi
-echo "e2e: $(wc -l <"$work/got.txt" | tr -d ' ') cases as expected"
+mb_run MB-05,MB-06,MB-07,MB-08,MB-09,MB-10,MB-11,MB-14,MB-15,MB-16,MB-19
+mb_compare
