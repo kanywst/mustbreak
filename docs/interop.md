@@ -42,11 +42,11 @@ The client cases dex runs as an OIDC client (MB-17) are in [e2e/expect/](../e2e/
 
 [^zitadel-pkce]: An app with auth method `NONE` gets a code with `plain` or with no `code_challenge`, and ZITADEL has no setting that requires one. Reported in [zitadel/zitadel#13049](https://github.com/zitadel/zitadel/issues/13049).
 
-[^rauthy-error]: Every bad `code_verifier` is refused, but a wrong one gets HTTP 401 with `"error": "Unauthorized"`. RFC 7636 §4.6 requires `invalid_grant`. Not reported upstream yet.
+[^rauthy-error]: Every bad `code_verifier` is refused, but a wrong one gets HTTP 401 with `"error": "Unauthorized"`. RFC 7636 §4.6 requires `invalid_grant`. Reported in [sebadob/rauthy#2055](https://github.com/sebadob/rauthy/issues/2055).
 
-[^zitadel-downgrade]: For a confidential client, a code issued without `code_challenge` is exchanged with a `code_verifier` (HTTP 200). RFC 9700 §2.1.1 requires rejecting that request (PKCE downgrade, §4.8.2). Not reported upstream yet.
+[^zitadel-downgrade]: For a confidential client, a code issued without `code_challenge` is exchanged with a `code_verifier` (HTTP 200). RFC 9700 §2.1.1 requires rejecting that request (PKCE downgrade, §4.8.2). Reported in [zitadel/zitadel#13247](https://github.com/zitadel/zitadel/issues/13247).
 
-[^kc-dcr]: A registration with an initial access token and `redirect_uris: ["http://client.mustbreak.invalid/callback"]` is accepted (HTTP 201). RFC 7591 §5 allows only https, http on the local machine, or a non-HTTP scheme. With the `secure-redirect-uris-enforcer` client policy executor the registration is refused, but with HTTP 403 `insufficient_scope` instead of 400 `invalid_redirect_uri` (RFC 7591 §3.2.2), so the case still does not read it as a refusal. Not reported upstream yet.
+[^kc-dcr]: A registration with an initial access token and `redirect_uris: ["http://client.mustbreak.invalid/callback"]` is accepted (HTTP 201). RFC 7591 §5 allows only https, http on the local machine, or a non-HTTP scheme. With the `secure-redirect-uris-enforcer` client policy executor the registration is refused, but with HTTP 403 `insufficient_scope` instead of 400 `invalid_redirect_uri` (RFC 7591 §3.2.2), so the case still does not read it as a refusal. The 403 is reported in [keycloak/keycloak#55831](https://github.com/keycloak/keycloak/issues/55831).
 
 ## Adding a server
 
