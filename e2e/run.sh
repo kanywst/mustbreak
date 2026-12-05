@@ -28,9 +28,11 @@ for _ in $(seq 1 60); do
   sleep 1
 done
 
-# MB-09, MB-12 and MB-13 are left out: what dex does there is about which
-# drafts and optional RFCs it implements, not something to pin here.
-"$bin" as --profile e2e/dex-as.yaml --case MB-05,MB-06,MB-07,MB-08,MB-10,MB-11,MB-19 --json >"$work/as.json"
+# MB-12 and MB-13 are left out: what dex does there is about which optional
+# RFCs it implements, not something to pin here. MB-09 fails with dex's
+# default config (oauth2.pkce.enforce is off); it is pinned so the interop
+# table in docs/interop.md stays checked.
+"$bin" as --profile e2e/dex-as.yaml --case MB-05,MB-06,MB-07,MB-08,MB-09,MB-10,MB-11,MB-19 --json >"$work/as.json"
 login='http://127.0.0.1:5556/dex/auth?client_id=mb-confidential&redirect_uri=https%3A%2F%2Fclient.mustbreak.invalid%2Fcallback&response_type=code&scope=openid+email+profile&connector_id=mustbreak&state=mb-e2e'
 "$bin" client --profile e2e/dex-client.yaml --login-url "$login" --case MB-17 --json >"$work/client.json"
 
